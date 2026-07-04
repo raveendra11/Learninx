@@ -3,18 +3,23 @@
 import { useState } from 'react';
 import { submitQuizAction } from '@/app/lessons/[slug]/actions';
 import type { QuizAnswerResult } from '@/lib/types';
+import { CheckCheckIcon, CheckIcon, CloseIcon, SparklesIcon } from '@/components/ui/Icon';
 
 interface Question {
   id: string;
   prompt: string;
 }
 
+const PASS_THRESHOLD = 80;
+
 export function LessonQuiz({
   lessonId,
   questions,
+  previousScore,
 }: {
   lessonId: string;
   questions: Question[];
+  previousScore: number | null;
 }) {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -22,6 +27,7 @@ export function LessonQuiz({
     correct: number;
     total: number;
     score: number;
+    passed: boolean;
     results: QuizAnswerResult[];
   } | null>(null);
 
@@ -36,37 +42,84 @@ export function LessonQuiz({
         })),
       };
       const r = await submitQuizAction(payload);
-      setResult(r);
+      setResult({
+        ...r,
+        passed: r.passed,
+      });
     } finally {
       setSubmitting(false);
     }
   }
 
+  function reset(): void {
+    setResult(null);
+    setAnswers({});
+  }
+
   return (
-    <div className="space-y-4">
-      <ol className="space-y-4 list-decimal pl-5">
-        {questions.map((q) => {
+    <div className="space-y-5">
+      <ol className="space-y-4">
+        {questions.map((q, i) => {
           const r = result?.results.find((rr) => rr.questionId === q.id);
+          const correct = r?.correct === true;
+          const wrong = r && r.correct === false;
+          const inputId = `q-${q.id}`;
           return (
             <li key={q.id}>
-              <p className="text-slate-200 mb-1">{q.prompt}</p>
-              <input
-                value={answers[q.id] ?? ''}
-                onChange={(e) =>
-                  setAnswers((a) => ({ ...a, [q.id]: e.target.value }))
-                }
-                className="w-full bg-slate-950 border border-slate-700 rounded-md px-3 py-2 font-mono focus:border-terminal-accent focus:outline-none"
-                placeholder="your answer…"
-              />
+              <label
+                htmlFor={inputId}
+                className="mb-1.5 flex items-start gap-2 text-slate-200"
+              >
+                <span className="font-mono text-xs text-slate-500">
+                  {(i + 1).toString().padStart(2, '0')}
+                </span>
+                <span>{q.prompt}</span>
+              </label>
+              <div className="relative">
+                <input
+                  id={inputId}
+                  value={answers[q.id] ?? ''}
+                  onChange={(e) =>
+                    setAnswers((a) => ({ ...a, [q.id]: e.target.value }))
+                  }
+                  disabled={!!result}
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  className={`lx-input pr-9 ${correct ? 'border-[var(--lx-success)]/50' : wrong ? 'border-red-500/50' : ''}`}
+                  placeholder="your answer…"
+                  aria-describedby={r ? `q-${q.id}-feedback` : undefined}
+                />
+                {r && (
+                  <span
+                    aria-hidden
+                    className={`absolute right-2.5 top-1/2 -translate-y-1/2 ${
+                      correct ? 'text-[var(--lx-success)]' : 'text-red-400'
+                    }`}
+                  >
+                    {correct ? <CheckIcon size={16} /> : <CloseIcon size={16} />}
+                  </span>
+                )}
+              </div>
               {r && (
                 <p
-                  className={`text-xs mt-1 ${
-                    r.correct ? 'text-emerald-300' : 'text-red-300'
+                  id={`q-${q.id}-feedback`}
+                  className={`mt-1.5 flex items-center gap-1.5 text-xs ${
+                    correct ? 'text-[var(--lx-success)]' : 'text-red-300'
                   }`}
+                  role="status"
                 >
-                  {r.correct
-                    ? '✓ Correct'
-                    : `✗ Correct answer: ${r.expected}`}
+                  {correct ? (
+                    'Correct'
+                  ) : (
+                    <>
+                      Not quite — expected:{' '}
+                      <code className="rounded bg-slate-800 px-1.5 py-0.5 font-mono">
+                        {r.expected}
+                      </code>
+                    </>
+                  )}
                 </p>
               )}
             </li>
@@ -74,18 +127,59 @@ export function LessonQuiz({
         })}
       </ol>
 
-      <button
-        onClick={submit}
-        disabled={submitting}
-        className="bg-terminal-accent text-slate-900 px-4 py-2 rounded-md font-semibold disabled:opacity-50 hover:bg-emerald-300"
-      >
-        {submitting ? 'Grading…' : 'Submit quiz'}
-      </button>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          onClick={submit}
+          disabled={submitting || !!result}
+          className="lx-btn lx-btn-primary"
+        >
+          {submitting ? 'Grading…' : result ? 'Submitted' : 'Submit quiz'}
+        </button>
+        {result && (
+          <button onClick={reset} className="lx-btn lx-btn-ghost text-slate-400">
+            Try again
+          </button>
+        )}
+        {previousScore !== null && !result && (
+          <span className="text-xs text-slate-500">
+            Previous attempt:{' '}
+            <span
+              className={
+                previousScore >= PASS_THRESHOLD
+                  ? 'text-[var(--lx-success)]'
+                  : 'text-slate-300'
+              }
+            >
+              {previousScore}%
+            </span>
+          </span>
+        )}
+      </div>
 
       {result && (
-        <div className="p-3 rounded-md bg-slate-950 border border-slate-700 text-sm">
-          Score: <strong>{result.score}%</strong> ({result.correct}/
-          {result.total}){result.score >= 80 && ' — lesson complete 🎉'}
+        <div
+          role="status"
+          aria-live="polite"
+          className={`flex flex-wrap items-center gap-3 rounded-md border px-3 py-2.5 text-sm ${
+            result.passed
+              ? 'border-[var(--lx-success)]/30 bg-[var(--lx-success)]/10 text-[var(--lx-success)]'
+              : 'border-amber-500/30 bg-amber-500/10 text-amber-200'
+          }`}
+        >
+          <span className="font-mono text-base font-semibold">{result.score}%</span>
+          <span className="text-slate-300">
+            {result.correct} of {result.total} correct
+          </span>
+          {result.passed ? (
+            <span className="inline-flex items-center gap-1">
+              <CheckCheckIcon size={14} /> Lesson complete
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 text-amber-200">
+              <SparklesIcon size={14} /> Need {PASS_THRESHOLD}% to pass — try
+              again
+            </span>
+          )}
         </div>
       )}
     </div>

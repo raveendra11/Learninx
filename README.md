@@ -10,7 +10,8 @@ No login. No accounts. No database. Open the page, type commands, learn.
 - In-browser terminal sandbox (xterm.js) with a small POSIX-style shell and an in-memory virtual filesystem — nothing touches the user's real machine.
 - Auto-graded challenges and end-of-lesson quizzes with score-based completion.
 - Anonymous progress tracking via a signed per-browser cookie. No signup, no DB.
-- Dark, terminal-inspired UI.
+- Polished, terminal-inspired dark UI with a shared design-token system (`lx-card`, `lx-btn`, `lx-pill`, `lx-input`, `lx-progress`).
+- Keyboard shortcuts (`g l` jumps to lessons, `g h` jumps home), tab completion in the sandbox, and clipboard paste via `Ctrl+Shift+V`.
 - Ships with Docker support for production-style deployments.
 
 ## Stack
@@ -79,20 +80,25 @@ learninx/
 │   └── copy-standalone-assets.mjs   # Idempotent post-build step
 └── src/
     ├── app/
-    │   ├── layout.tsx     # Root layout: nav, footer
+    │   ├── layout.tsx     # Root layout: skip link, nav, footer, keyboard shortcuts
     │   ├── page.tsx       # Landing page (reads progress cookie)
     │   ├── loading.tsx    # Global loading state
     │   ├── not-found.tsx  # 404 page
     │   └── lessons/
-    │       ├── page.tsx              # Lesson index
+    │       ├── page.tsx              # Lesson index (grouped by difficulty)
     │       ├── [slug]/page.tsx       # Lesson detail (markdown + terminal + challenge + quiz)
-    │       └── [slug]/actions.ts     # Server actions (mark complete, submit challenge, submit quiz)
+    │       └── [slug]/actions.ts     # Server actions: mark complete, submit challenge, submit quiz, reset
     ├── components/
-    │   ├── Terminal.tsx        # xterm.js sandbox (client-only)
-    │   ├── ChallengeRunner.tsx # Auto-graded practice form
-    │   ├── LessonQuiz.tsx      # Multi-question grader
-    │   ├── CompleteButton.tsx  # Manual "Mark complete" button
-    │   └── Markdown.tsx        # react-markdown wrapper
+    │   ├── Terminal.tsx            # xterm.js sandbox (client-only, with tab complete + paste)
+    │   ├── TerminalClient.tsx      # next/dynamic wrapper with skeleton loader
+    │   ├── ChallengeRunner.tsx     # Auto-graded practice form with hint reveal
+    │   ├── LessonQuiz.tsx          # Multi-question grader with retry
+    │   ├── CompleteButton.tsx      # Manual "Mark complete" button
+    │   ├── Markdown.tsx            # react-markdown wrapper (uses CodeBlock)
+    │   ├── CodeBlock.tsx           # Fenced code block with copy + language label
+    │   ├── ResetProgressButton.tsx # Wipes the progress cookie
+    │   ├── KeyboardShortcuts.tsx   # `g l`, `g h` global shortcuts
+    │   └── ui/                     # Shared primitives (Icon, Pill, Card, ProgressBar, ScrollProgress)
     └── lib/
         ├── lessons.ts     # Lesson + quiz catalogue (plain TypeScript)
         ├── progress.ts    # Signed-cookie progress store (HMAC-SHA256)
@@ -195,7 +201,22 @@ A few choices are deliberate and worth knowing if you plan to extend the project
 - **Lessons in code, not data.** `src/lib/lessons.ts` is the single source of truth. Edits are typed, reviewed via git, hot-reloaded by `next dev`, and ship in the JS bundle — no seed step, no migrations.
 - **No xterm.js on the server.** The terminal is loaded client-side via dynamic imports inside a `useEffect` so xterm's browser-only globals never reach the server bundle. This is why the lesson page is small on the client initial payload.
 - **`output: 'standalone'`.** The Next.js config emits a runnable `server.js` plus a traced `node_modules/` directory. The Dockerfile's runtime stage copies just that.
-- **Server actions, not API routes.** All writes (lesson completion, challenge submission, quiz grading) are Next.js Server Actions colocated with the lesson route under `src/app/lessons/[slug]/actions.ts`. This keeps the data flow explicit and visible.
+- **Server actions, not API routes.** All writes (lesson completion, challenge submission, quiz grading, progress reset) are Next.js Server Actions colocated with the lesson route under `src/app/lessons/[slug]/actions.ts`. This keeps the data flow explicit and visible.
+- **Design tokens, not magic colors.** `src/app/globals.css` defines `--lx-bg`, `--lx-card`, `--lx-accent`, etc. and a small component library (`.lx-card`, `.lx-btn`, `.lx-pill`, `.lx-input`, `.lx-progress`) is registered in `@layer components`. New pages should compose these instead of inventing one-off styles.
+
+## Keyboard shortcuts
+
+| Shortcut          | Action                       |
+| ----------------- | ---------------------------- |
+| `g` then `l`      | Jump to the lessons index    |
+| `g` then `h`      | Jump to the home page        |
+| `Tab` (in sandbox)| Autocomplete a command name  |
+| `Ctrl+L` (sandbox)| Clear the terminal screen    |
+| `Ctrl+C` (sandbox)| Abandon the current line     |
+| `Ctrl+Shift+V`    | Paste from the clipboard     |
+| `↑` / `↓`         | Walk through command history |
+
+Shortcuts are inactive when a text field has focus.
 
 ## License
 
