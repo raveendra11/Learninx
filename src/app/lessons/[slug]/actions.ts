@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { cookies } from 'next/headers';
 import { z } from 'zod';
 import {
   getLessonBySlug,
@@ -15,6 +16,7 @@ import {
 import type { QuizAnswerResult } from '@/lib/types';
 
 const PASS_THRESHOLD = 80;
+const PROGRESS_COOKIE = 'learninx_progress';
 
 function normalizeAnswer(s: string): string {
   return s.replace(/\s+/g, ' ').trim().toLowerCase().replace(/[.;!?]$/g, '');
@@ -28,6 +30,10 @@ export async function markLessonCompleteAction(lessonId: string): Promise<void> 
   markLessonComplete(lessonId);
   revalidatePath('/lessons');
   revalidatePath('/');
+  if (typeof lessonId === 'string' && lessonId.length > 0) {
+    // Best effort — we don't know the slug here, so refresh the segment.
+    revalidatePath('/lessons/[slug]', 'page');
+  }
 }
 
 export async function submitChallengeAction(
@@ -37,7 +43,7 @@ export async function submitChallengeAction(
 ): Promise<{ ok: boolean; message: string }> {
   const lesson = getLessonBySlug(lessonSlug);
   if (!lesson) {
-    return { ok: false, message: 'This lesson does not exist.' };
+    return { ok: false, message: "This lesson doesn't exist." };
   }
   if (!lesson.solution) {
     return { ok: false, message: 'This lesson has no challenge.' };
@@ -51,10 +57,16 @@ export async function submitChallengeAction(
     revalidatePath(`/lessons/${lessonSlug}`);
     revalidatePath('/lessons');
     revalidatePath('/');
-    return { ok: true, message: '🎉 Correct!' };
+    return {
+      ok: true,
+      message: 'Nice work — that is the expected command.',
+    };
   }
 
-  return { ok: false, message: 'Not quite — try again.' };
+  return {
+    ok: false,
+    message: 'Not quite — try again, or peek at the hint in the sandbox.',
+  };
 }
 
 const submitQuizSchema = z.object({
@@ -75,6 +87,7 @@ export async function submitQuizAction(input: {
   correct: number;
   total: number;
   score: number;
+  passed: boolean;
   progress: ProgressState;
 }> {
   const parsed = submitQuizSchema.parse(input);
@@ -86,7 +99,8 @@ export async function submitQuizAction(input: {
       correct: 0,
       total: 0,
       score: 0,
-      progress: markLessonComplete(parsed.lessonId), // no quiz = auto-pass
+      passed: true,
+      progress: markLessonComplete(parsed.lessonId),
     };
   }
 
@@ -107,11 +121,11 @@ export async function submitQuizAction(input: {
 
   const total = questions.length;
   const score = Math.round((correct / total) * 100);
+  const passed = score >= PASS_THRESHOLD;
   const quizScore: QuizScore = { score, correct, total, at: Date.now() };
 
-  // Persist the latest score, then conditionally mark the lesson complete.
   let progress = recordQuizScore(parsed.lessonId, quizScore);
-  if (score >= PASS_THRESHOLD) {
+  if (passed) {
     progress = markLessonComplete(parsed.lessonId);
   }
 
@@ -119,5 +133,19 @@ export async function submitQuizAction(input: {
   revalidatePath('/');
   revalidatePath(`/lessons/${parsed.lessonId}`);
 
-  return { results, correct, total, score, progress };
+  return { results, correct, total, score, passed, progress };
+}
+
+/** Wipe the progress cookie so the visitor starts over. */
+export async function resetProgressAction(): Promise<void> {
+  cookies().set(PROGRESS_COOKIE, '', {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 0,
+  });
+  revalidatePath('/');
+  revalidatePath('/lessons');
+  revalidatePath('/lessons', 'layout');
 }

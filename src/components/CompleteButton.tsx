@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { markLessonCompleteAction } from '@/app/lessons/[slug]/actions';
+import { CheckCheckIcon, CheckIcon } from '@/components/ui/Icon';
 
 export function CompleteButton({ lessonId }: { lessonId: string }) {
   const [submitting, setSubmitting] = useState(false);
@@ -19,9 +20,19 @@ export function CompleteButton({ lessonId }: { lessonId: string }) {
         }
       }}
       disabled={submitting || done}
-      className="bg-slate-800 hover:bg-slate-700 text-slate-100 px-4 py-2 rounded-md disabled:opacity-50"
+      className="lx-btn lx-btn-secondary"
     >
-      {done ? '✓ Marked complete' : submitting ? 'Saving…' : 'Mark complete (+10 pts)'}
+      {done ? (
+        <>
+          <CheckIcon size={14} /> Marked complete
+        </>
+      ) : submitting ? (
+        'Saving…'
+      ) : (
+        <>
+          <CheckCheckIcon size={14} /> Mark lesson complete
+        </>
+      )}
     </button>
   );
 }
