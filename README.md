@@ -1,4 +1,4 @@
-# Learninx
+# Learninx - Your way of Learning Linux!
 
 An interactive Linux learning platform that teaches the command line through short lessons, hands-on challenges, and a safe in-browser terminal.
 
