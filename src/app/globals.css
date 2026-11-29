@@ -142,6 +142,12 @@ html {
   margin: 0.85rem 0 0.85rem 1.5rem;
   color: #cbd5e1;
 }
+.prose-lx ul {
+  list-style: disc;
+}
+.prose-lx ol {
+  list-style: decimal;
+}
 .prose-lx li {
   margin: 0.3rem 0;
 }
@@ -202,6 +208,8 @@ html {
   margin: 0;
 }
 .prose-lx table {
+  display: block;
+  overflow-x: auto;
   border-collapse: collapse;
   margin: 1.1rem 0;
   width: 100%;

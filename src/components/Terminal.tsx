@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Terminal as XTerm } from 'xterm';
-import { FitAddon } from 'xterm-addon-fit';
-import 'xterm/css/xterm.css';
+import { Terminal as XTerm } from '@xterm/xterm';
+import { FitAddon } from '@xterm/addon-fit';
+import '@xterm/xterm/css/xterm.css';
 import { createInitialFs, type FsDir } from '@/lib/shell/fs';
 import { runCommand, type ShellContext } from '@/lib/shell/evaluator';
 import { CopyIcon, HelpIcon, PlayIcon } from '@/components/ui/Icon';
@@ -482,7 +482,7 @@ export function Terminal({
         onClick={() => xtermRef.current?.focus()}
       />
       <div className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-800/80 bg-slate-900/50 px-3 py-1.5 text-[0.7rem] text-slate-500">
-        <span>
+        <span className="min-w-0 truncate">
           <CopyIcon size={11} className="-mt-0.5 mr-1 inline" />
           Sandbox is isolated. Type{' '}
           <code className="rounded bg-slate-800/80 px-1 py-0.5 font-mono text-[0.75em] text-slate-300">
@@ -490,9 +490,8 @@ export function Terminal({
           </code>{' '}
           for commands.
         </span>
-        <span className="hidden font-mono sm:inline">
-          <kbd className="lx-kbd">Ctrl</kbd>+<kbd className="lx-kbd">Shift</kbd>+
-          <kbd className="lx-kbd">V</kbd> to paste
+        <span className="hidden shrink-0 whitespace-nowrap xl:inline">
+          <kbd className="lx-kbd">Ctrl+Shift+V</kbd> paste
         </span>
       </div>
     </div>

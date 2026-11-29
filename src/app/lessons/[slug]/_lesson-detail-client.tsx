@@ -1,15 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChallengeRunner } from '@/components/ChallengeRunner';
 import { CompleteButton } from '@/components/CompleteButton';
 import { LessonQuiz } from '@/components/LessonQuiz';
+import { InlineCode } from '@/components/InlineCode';
 import { Markdown } from '@/components/Markdown';
 import { useProgress } from '@/lib/progress-context';
 import { ScrollProgress } from '@/components/ui/ScrollProgress';
 import { TerminalClient as Terminal } from '@/components/TerminalClient';
-import { Pill, ProgressBar } from '@/components/ui/Pill';
+import { Pill } from '@/components/ui/Pill';
 import {
   ArrowRightIcon,
   BoltIcon,
@@ -42,6 +43,19 @@ export function LessonDetailClient({ lesson, neighbours, position, questions }: 
   const quizScore = state.quiz[lesson.id];
   const readingMinutes = Math.max(1, Math.round(lesson.content.length / 1100));
   const sandboxRef = useRef<HTMLDivElement | null>(null);
+  // The page header already shows the title, so drop the duplicate H1.
+  const body = lesson.content.replace(/^#\s+.*\n+/, '');
+  const [sandboxVisible, setSandboxVisible] = useState(false);
+
+  useEffect(() => {
+    const el = sandboxRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([entry]) =>
+      setSandboxVisible(entry.isIntersecting),
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   // Keyboard shortcut: pressing "t" focuses the sandbox so the learner
   // can type into the terminal without reaching for the mouse.
@@ -63,7 +77,7 @@ export function LessonDetailClient({ lesson, neighbours, position, questions }: 
   return (
     <>
       <ScrollProgress />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] xl:gap-8">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] xl:gap-8">
         <article className="min-w-0 space-y-6">
           <header className="space-y-3">
             <Link
@@ -88,10 +102,12 @@ export function LessonDetailClient({ lesson, neighbours, position, questions }: 
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
               {lesson.title}
             </h1>
-            <p className="max-w-2xl text-slate-400">{lesson.description}</p>
+            <p className="max-w-2xl text-slate-400">
+              <InlineCode text={lesson.description} />
+            </p>
           </header>
 
-          <Markdown content={lesson.content} />
+          <Markdown content={body} />
 
           {lesson.challenge && (
             <section id="challenge" className="lx-card scroll-mt-24 p-5 sm:p-6">
@@ -100,7 +116,9 @@ export function LessonDetailClient({ lesson, neighbours, position, questions }: 
                   <BoltIcon size={12} /> Challenge
                 </Pill>
               </div>
-              <p className="mb-4 text-slate-200">{lesson.challenge}</p>
+              <p className="mb-4 text-slate-200">
+                <InlineCode text={lesson.challenge} />
+              </p>
               <ChallengeRunner
                 lessonId={lesson.id}
                 lessonSlug={lesson.slug}
@@ -109,8 +127,8 @@ export function LessonDetailClient({ lesson, neighbours, position, questions }: 
               />
               {lesson.solution && (
                 <p className="mt-3 text-xs text-slate-500">
-                  Tip: type the command in the sandbox on the right, or paste the
-                  solution here. The sandbox runs in real time.
+                  Tip: try the command in the sandbox first, then enter it here
+                  to check your answer.
                 </p>
               )}
             </section>
@@ -206,18 +224,24 @@ export function LessonDetailClient({ lesson, neighbours, position, questions }: 
         </article>
 
         <aside
+          id="sandbox"
           ref={sandboxRef}
-          className="space-y-3 lg:sticky lg:top-20 lg:self-start"
+          className="scroll-mt-20 space-y-3 lg:sticky lg:top-20 lg:self-start"
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-sm text-slate-400">
               <TerminalIcon size={14} /> Sandbox
+              <span className="hidden text-xs text-slate-500 lg:inline">
+                · press <span className="lx-kbd">t</span> to focus
+              </span>
             </div>
-            <ProgressBar
-              value={completed ? 1 : 0}
-              max={1}
-              label="Challenge"
-            />
+            {completed ? (
+              <Pill tone="success">
+                <CheckIcon size={10} /> Lesson complete
+              </Pill>
+            ) : (
+              <Pill>In progress</Pill>
+            )}
           </div>
           <div className="h-[60vh] min-h-[420px] lg:h-[calc(100vh-7rem)]">
             <Terminal
@@ -236,6 +260,24 @@ export function LessonDetailClient({ lesson, neighbours, position, questions }: 
           </div>
         </aside>
       </div>
+
+      <a
+        href="#sandbox"
+        aria-hidden={sandboxVisible}
+        tabIndex={sandboxVisible ? -1 : undefined}
+        onClick={() => {
+          window.setTimeout(() => {
+            sandboxRef.current
+              ?.querySelector<HTMLElement>('.xterm-helper-textarea')
+              ?.focus({ preventScroll: true });
+          }, 400);
+        }}
+        className={`lx-btn lx-btn-primary fixed bottom-4 right-4 z-40 shadow-lg shadow-black/40 transition-opacity lg:hidden ${
+          sandboxVisible ? 'pointer-events-none opacity-0' : 'opacity-100'
+        }`}
+      >
+        <TerminalIcon size={16} /> Sandbox
+      </a>
     </>
   );
 }

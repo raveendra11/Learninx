@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { ProgressBar } from '@/components/ui/Pill';
 import { useProgress } from '@/lib/progress-context';
 
@@ -58,13 +60,45 @@ export function HomeCtaText({ totalLessons }: { totalLessons: number }) {
   );
 }
 
-export function HomeCtaButton({ totalLessons: _totalLessons }: { totalLessons: number }) {
+export function HomeCtaButton({
+  totalLessons: _totalLessons,
+  primary = false,
+}: {
+  totalLessons: number;
+  primary?: boolean;
+}) {
   const { state, ready } = useProgress();
   const completedCount = state.completed.length;
   const quizAttempts = Object.keys(state.quiz).length;
   const isFirstVisit = completedCount === 0 && quizAttempts === 0;
   if (!ready || isFirstVisit) {
-    return <>Open the first lesson</>;
+    return <>{primary ? 'Start learning' : 'Open the first lesson'}</>;
+  }
+  if (completedCount >= _totalLessons) {
+    return <>Review lessons</>;
   }
   return <>Continue learning</>;
+}
+
+/**
+ * Links to the first lesson the visitor hasn't completed yet, or the
+ * lessons index when everything is done (and before hydration).
+ */
+export function HomeContinueLink({
+  lessons,
+  className,
+  children,
+}: {
+  lessons: { id: string; slug: string }[];
+  className?: string;
+  children: ReactNode;
+}) {
+  const { completedSet, ready } = useProgress();
+  const next = ready ? lessons.find((l) => !completedSet.has(l.id)) : undefined;
+  const href = next ? `/lessons/${next.slug}` : '/lessons';
+  return (
+    <Link href={href} className={className}>
+      {children}
+    </Link>
+  );
 }

@@ -6,6 +6,7 @@ import {
   CheckIcon,
   TerminalIcon,
 } from '@/components/ui/Icon';
+import { InlineCode } from '@/components/InlineCode';
 import { Pill, ProgressBar } from '@/components/ui/Pill';
 import { useProgress } from '@/lib/progress-context';
 import type { Difficulty, Lesson } from '@/lib/types';
@@ -31,6 +32,10 @@ export function LessonsIndexClient({ lessons }: { lessons: Lesson[] }) {
   })).filter((g) => g.items.length > 0);
 
   const completed = lessonsWithStatus.filter((l) => l.completed).length;
+  const nextLesson = ready
+    ? lessonsWithStatus.find((l) => !l.completed) ?? null
+    : lessonsWithStatus[0] ?? null;
+  const allDone = ready && lessons.length > 0 && completed === lessons.length;
   const quizAttempts = Object.keys(state.quiz).length;
 
   // Pre-hydration: show zero progress so the static HTML matches the
@@ -47,10 +52,26 @@ export function LessonsIndexClient({ lessons }: { lessons: Lesson[] }) {
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
           Lessons
         </h1>
-        <p className="max-w-2xl text-slate-400">
-          Work through the chapters in order. Each lesson ends with a small
-          challenge. Your progress is saved on this browser.
-        </p>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <p className="max-w-2xl text-slate-400">
+            Work through the chapters in order. Each lesson ends with a small
+            challenge. Your progress is saved on this browser.
+          </p>
+          {nextLesson && (
+            <Link
+              href={`/lessons/${nextLesson.slug}`}
+              className="lx-btn lx-btn-primary self-start sm:self-auto"
+            >
+              {ready && completed > 0 ? 'Continue' : 'Start'}: {nextLesson.title}
+              <ArrowRightIcon size={14} />
+            </Link>
+          )}
+          {allDone && (
+            <Pill tone="success">
+              <CheckIcon size={10} /> All lessons complete
+            </Pill>
+          )}
+        </div>
 
         <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
           <ProgressBar
@@ -85,7 +106,11 @@ export function LessonsIndexClient({ lessons }: { lessons: Lesson[] }) {
             </div>
             <ul className="space-y-3">
               {group.items.map((lesson) => (
-                <LessonRow key={lesson.id} lesson={lesson} />
+                <LessonRow
+                  key={lesson.id}
+                  lesson={lesson}
+                  upNext={ready && lesson.id === nextLesson?.id}
+                />
               ))}
             </ul>
           </section>
@@ -95,12 +120,20 @@ export function LessonsIndexClient({ lessons }: { lessons: Lesson[] }) {
   );
 }
 
-function LessonRow({ lesson }: { lesson: Lesson & { completed: boolean } }) {
+function LessonRow({
+  lesson,
+  upNext,
+}: {
+  lesson: Lesson & { completed: boolean };
+  upNext: boolean;
+}) {
   return (
     <li>
       <Link
         href={`/lessons/${lesson.slug}`}
-        className="lx-card lx-card-interactive group flex items-center gap-4 p-4 sm:p-5"
+        className={`lx-card lx-card-interactive group flex items-center gap-4 p-4 sm:p-5 ${
+          upNext ? 'border-[var(--lx-accent)]/50' : ''
+        }`}
         aria-label={`Open lesson: ${lesson.title}${lesson.completed ? ' (completed)' : ''}`}
       >
         <span
@@ -120,9 +153,10 @@ function LessonRow({ lesson }: { lesson: Lesson & { completed: boolean } }) {
               {lesson.title}
             </h2>
             {lesson.completed && <Pill tone="success">Completed</Pill>}
+            {upNext && <Pill tone="accent">Up next</Pill>}
           </div>
           <p className="mt-0.5 line-clamp-2 text-sm text-slate-400">
-            {lesson.description}
+            <InlineCode text={lesson.description} />
           </p>
         </div>
 
