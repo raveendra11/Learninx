@@ -216,7 +216,6 @@ html {
   font-size: 0.92rem;
   border: 1px solid var(--lx-border);
   border-radius: 8px;
-  overflow: hidden;
 }
 .prose-lx th,
 .prose-lx td {
