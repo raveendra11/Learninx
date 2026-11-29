@@ -269,6 +269,7 @@ export function LessonDetailClient({ lesson, neighbours, position, questions }: 
           // Focus synchronously so iOS treats it as part of the tap and
           // opens the software keyboard.
           event.preventDefault();
+          window.history.pushState(null, '', '#sandbox');
           sandboxRef.current?.scrollIntoView({ behavior: 'smooth' });
           sandboxRef.current
             ?.querySelector<HTMLElement>('.xterm-helper-textarea')
