@@ -265,12 +265,14 @@ export function LessonDetailClient({ lesson, neighbours, position, questions }: 
         href="#sandbox"
         aria-hidden={sandboxVisible}
         tabIndex={sandboxVisible ? -1 : undefined}
-        onClick={() => {
-          window.setTimeout(() => {
-            sandboxRef.current
-              ?.querySelector<HTMLElement>('.xterm-helper-textarea')
-              ?.focus({ preventScroll: true });
-          }, 400);
+        onClick={(event) => {
+          // Focus synchronously so iOS treats it as part of the tap and
+          // opens the software keyboard.
+          event.preventDefault();
+          sandboxRef.current?.scrollIntoView({ behavior: 'smooth' });
+          sandboxRef.current
+            ?.querySelector<HTMLElement>('.xterm-helper-textarea')
+            ?.focus({ preventScroll: true });
         }}
         className={`lx-btn lx-btn-primary fixed bottom-4 right-4 z-40 shadow-lg shadow-black/40 transition-opacity lg:hidden ${
           sandboxVisible ? 'pointer-events-none opacity-0' : 'opacity-100'
