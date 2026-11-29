@@ -272,7 +272,12 @@ export function LessonDetailClient({ lesson, neighbours, position, questions }: 
           if (window.location.hash !== '#sandbox') {
             window.history.pushState(null, '', '#sandbox');
           }
-          sandboxRef.current?.scrollIntoView({ behavior: 'smooth' });
+          const reduceMotion = window.matchMedia(
+            '(prefers-reduced-motion: reduce)',
+          ).matches;
+          sandboxRef.current?.scrollIntoView({
+            behavior: reduceMotion ? 'auto' : 'smooth',
+          });
           sandboxRef.current
             ?.querySelector<HTMLElement>('.xterm-helper-textarea')
             ?.focus({ preventScroll: true });
