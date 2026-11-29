@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
-import { GithubIcon, TerminalIcon } from '@/components/ui/Icon';
+import { GithubIcon } from '@/components/ui/Icon';
+import { LessonsNavLink } from '@/components/NavLinks';
 import { ResetProgressButton } from '@/components/ResetProgressButton';
 import { KeyboardShortcuts } from '@/components/KeyboardShortcuts';
 import { ProgressProvider } from '@/lib/progress-context';
@@ -56,13 +57,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </Link>
 
             <div className="flex items-center gap-1 text-sm sm:gap-3">
-              <Link
-                href="/lessons"
-                className="rounded-md px-3 py-1.5 text-slate-300 transition hover:bg-slate-800/60 hover:text-[var(--lx-accent)]"
-              >
-                <span className="hidden sm:inline">Lessons</span>
-                <TerminalIcon size={16} className="sm:hidden" />
-              </Link>
+              <LessonsNavLink />
               <a
                 href="https://github.com/raveendra11/Learninx"
                 target="_blank"
@@ -89,6 +84,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <p className="mt-1 text-slate-600">
             Press <span className="lx-kbd">g</span> then{' '}
             <span className="lx-kbd">l</span> to jump to lessons
+            <span className="hidden sm:inline">
+              {' '}
+              · <span className="lx-kbd">t</span> focuses the lesson sandbox
+            </span>
           </p>
         </footer>
         </ProgressProvider>

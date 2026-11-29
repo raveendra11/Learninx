@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import Link from 'next/link';
 import {
   ArrowRightIcon,
   BookIcon,
@@ -11,6 +10,7 @@ import {
 import { Pill } from '@/components/ui/Pill';
 import { getAllLessons } from '@/lib/lessons';
 import {
+  HomeContinueLink,
   HomeCtaButton,
   HomeCtaText,
   HomeProgress,
@@ -18,6 +18,7 @@ import {
 
 export default function Home() {
   const lessons = getAllLessons();
+  const lessonRefs = lessons.map(({ id, slug }) => ({ id, slug }));
 
   return (
     <div className="space-y-16">
@@ -41,9 +42,13 @@ export default function Home() {
         </p>
 
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
-          <Link href="/lessons" className="lx-btn lx-btn-primary w-full sm:w-auto">
-            Start learning <ArrowRightIcon size={16} />
-          </Link>
+          <HomeContinueLink
+            lessons={lessonRefs}
+            className="lx-btn lx-btn-primary w-full sm:w-auto"
+          >
+            <HomeCtaButton totalLessons={lessons.length} primary />
+            <ArrowRightIcon size={16} />
+          </HomeContinueLink>
           <a
             href="#how-it-works"
             className="lx-btn lx-btn-secondary w-full sm:w-auto"
@@ -133,10 +138,13 @@ export default function Home() {
             <Pill tone="success">Ready when you are</Pill>
             <HomeCtaText totalLessons={lessons.length} />
           </div>
-          <Link href="/lessons" className="lx-btn lx-btn-secondary self-start">
+          <HomeContinueLink
+            lessons={lessonRefs}
+            className="lx-btn lx-btn-secondary self-start"
+          >
             <HomeCtaButton totalLessons={lessons.length} />
             <ArrowRightIcon size={14} />
-          </Link>
+          </HomeContinueLink>
         </div>
       </section>
     </div>
